@@ -8,6 +8,7 @@ import { el, clear, promptDialog, confirmDialog, cardDialog, colorDialog, showEr
 
 const Sortable = window.Sortable;
 const LAST_BOARD_KEY = 'kabin.lastBoardId';
+const VERSION = document.getElementById('app').dataset.version || '';
 
 const state = {
     boards: [],
@@ -134,7 +135,10 @@ function renderHeader() {
     );
 
     return el('header', { class: 'app-header' },
-        el('div', { class: 'brand' }, 'kabin'),
+        el('div', { class: 'brand' },
+            'kabin',
+            VERSION ? el('span', { class: 'brand-version' }, 'v' + VERSION) : null,
+        ),
         tabs,
         el('div', { class: 'header-actions' },
             el('button', { class: 'btn btn-small', onclick: onCreateBoard }, '+ Board'),

@@ -14,6 +14,8 @@ if (!\Kabin\Config::exists()) {
     \header('Location: /install.php');
     exit;
 }
+
+$version = \htmlspecialchars(\Kabin\Version::current(), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="de">
@@ -24,7 +26,7 @@ if (!\Kabin\Config::exists()) {
     <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
-    <div id="app" aria-busy="true">
+    <div id="app" aria-busy="true" data-version="<?= $version ?>">
         <div class="loading">Lädt …</div>
     </div>
 
