@@ -17,6 +17,7 @@ use Kabin\Controller\ArchiveController;
 use Kabin\Controller\AuthController;
 use Kabin\Controller\BoardController;
 use Kabin\Controller\CardController;
+use Kabin\Controller\ImportController;
 use Kabin\Controller\LaneController;
 use Kabin\Database;
 use Kabin\Http\ApiException;
@@ -61,6 +62,7 @@ try {
     $lanes   = new LaneController($db, $request);
     $cards   = new CardController($db, $request, $presenter);
     $archive = new ArchiveController($db, $request, $presenter);
+    $import  = new ImportController($db, $request);
 
     $router = new Router();
 
@@ -85,6 +87,8 @@ try {
     $router->add('DELETE', '/cards/{id}', [$cards, 'delete']);
 
     $router->add('GET', '/archive', [$archive, 'index']);
+
+    $router->add('POST', '/import/trello', [$import, 'trello']);
 
     $router->dispatch($request);
 } catch (ApiException $e) {

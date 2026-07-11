@@ -4,7 +4,7 @@
 // kommt bereits sanitisiert vom Backend.
 
 import { api, setCsrfToken, ApiError } from './api.js';
-import { el, clear, promptDialog, confirmDialog, cardDialog, colorDialog, showError } from './ui.js';
+import { el, clear, promptDialog, confirmDialog, cardDialog, colorDialog, showError, showInfo } from './ui.js';
 
 const Sortable = window.Sortable;
 const LAST_BOARD_KEY = 'kabin.lastBoardId';
@@ -138,6 +138,7 @@ function renderHeader() {
         tabs,
         el('div', { class: 'header-actions' },
             el('button', { class: 'btn btn-small', onclick: onCreateBoard }, '+ Board'),
+            el('button', { class: 'btn btn-small', onclick: onImportTrello, title: 'Trello-Export (JSON) importieren' }, 'Import'),
             el('button', { class: 'btn btn-small' + (state.view === 'archive' ? ' active' : ''), onclick: onToggleArchive },
                 state.view === 'archive' ? 'Zurück' : 'Archiv'),
             el('button', { class: 'btn btn-small', onclick: onLogout }, 'Abmelden'),
@@ -276,6 +277,37 @@ function onCreateBoard() {
         await loadBoard(res.board.id);
         render();
     });
+}
+
+function onImportTrello() {
+    const input = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
+    input.addEventListener('change', () => {
+        const file = input.files && input.files[0];
+        input.remove();
+        if (!file) return;
+
+        guard(async () => {
+            const text = await file.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch {
+                showError('Die Datei ist kein gültiges JSON.');
+                return;
+            }
+
+            const res = await api.importTrello(data);
+            const r = res.import;
+            await loadBoards();
+            state.view = 'board';
+            await loadBoard(r.board_id);
+            render();
+            showInfo(`„${r.name}" importiert: ${r.lanes} Lanes, ${r.active_cards} Karten` +
+                (r.archived_cards ? `, ${r.archived_cards} archiviert` : '') + '.');
+        });
+    });
+    document.body.append(input);
+    input.click();
 }
 
 function onRenameBoard(board) {
