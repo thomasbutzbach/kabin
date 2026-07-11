@@ -85,6 +85,56 @@ export function confirmDialog({ title, message = '', confirmLabel = 'OK', danger
     });
 }
 
+// --- Markdown-Formatierung für die Toolbar -----------------------------
+
+function applyInline(textarea, marker, placeholder) {
+    const { selectionStart: s, selectionEnd: e, value } = textarea;
+    const inner = value.slice(s, e) || placeholder;
+    textarea.value = value.slice(0, s) + marker + inner + marker + value.slice(e);
+    const start = s + marker.length;
+    textarea.setSelectionRange(start, start + inner.length);
+    textarea.focus();
+}
+
+function applyLinePrefix(textarea, prefix) {
+    const { selectionStart: s, value } = textarea;
+    const lineStart = value.lastIndexOf('\n', s - 1) + 1;
+    textarea.value = value.slice(0, lineStart) + prefix + value.slice(lineStart);
+    const pos = s + prefix.length;
+    textarea.setSelectionRange(pos, pos);
+    textarea.focus();
+}
+
+function applyLink(textarea) {
+    const { selectionStart: s, selectionEnd: e, value } = textarea;
+    const label = value.slice(s, e) || 'Text';
+    const snippet = '[' + label + '](https://)';
+    textarea.value = value.slice(0, s) + snippet + value.slice(e);
+    const urlStart = s + label.length + 3;
+    textarea.setSelectionRange(urlStart, urlStart + 8); // "https://" markiert
+    textarea.focus();
+}
+
+const MD_TOOLS = [
+    { label: 'B', title: 'Fett', style: 'font-weight:700', run: (t) => applyInline(t, '**', 'fett') },
+    { label: 'I', title: 'Kursiv', style: 'font-style:italic', run: (t) => applyInline(t, '*', 'kursiv') },
+    { label: 'H', title: 'Überschrift', run: (t) => applyLinePrefix(t, '## ') },
+    { label: '“ ”', title: 'Zitat', run: (t) => applyLinePrefix(t, '> ') },
+    { label: '• Liste', title: 'Liste', run: (t) => applyLinePrefix(t, '- ') },
+    { label: '</>', title: 'Code', run: (t) => applyInline(t, '`', 'code') },
+    { label: '🔗', title: 'Link', run: (t) => applyLink(t) },
+];
+
+function markdownToolbar(textarea) {
+    return el('div', { class: 'md-toolbar' },
+        ...MD_TOOLS.map((tool) => el('button', {
+            type: 'button', class: 'md-btn', title: tool.title, style: tool.style || null,
+            // mousedown statt click: Fokus/Selektion im Textarea bleibt erhalten.
+            onmousedown: (e) => { e.preventDefault(); tool.run(textarea); },
+        }, tool.label)),
+    );
+}
+
 /**
  * Karten-Dialog (Anlegen/Bearbeiten). Resolved mit
  * { action: 'save'|'archive'|'delete', headline, body } oder null.
@@ -114,6 +164,7 @@ export function cardDialog({ headline = '', body = '', isNew = false }) {
             el('label', { class: 'dialog-label' }, 'Überschrift'),
             headlineInput,
             el('label', { class: 'dialog-label' }, 'Beschreibung'),
+            markdownToolbar(bodyInput),
             bodyInput,
             el('div', { class: 'dialog-actions' },
                 el('button', { type: 'button', class: 'btn', onclick: () => { closeAndRemove(dialog); resolve(null); } }, 'Abbrechen'),
@@ -126,6 +177,49 @@ export function cardDialog({ headline = '', body = '', isNew = false }) {
         document.body.append(dialog);
         dialog.showModal();
         headlineInput.focus();
+    });
+}
+
+// Kuratierte, gedämpfte Board-Farben – funktionieren mit hellen Lanes darauf.
+export const BOARD_COLORS = [
+    { name: 'Salbei', hex: '#6f8f6a' },
+    { name: 'Tanne', hex: '#3f6f63' },
+    { name: 'Rauchblau', hex: '#5b7fa6' },
+    { name: 'Schiefer', hex: '#5a6577' },
+    { name: 'Pflaume', hex: '#7d5f86' },
+    { name: 'Ton', hex: '#b3714e' },
+    { name: 'Ocker', hex: '#a98a3f' },
+    { name: 'Altrosa', hex: '#a76472' },
+];
+
+/**
+ * Board-Farbwähler. Resolved mit einem Hex-String, '' für "Standard"
+ * (Farbe entfernen) oder null bei Abbruch.
+ */
+export function colorDialog({ current = null }) {
+    return new Promise((resolve) => {
+        const swatch = (hex, label, isDefault = false) => el('button', {
+            type: 'button',
+            class: 'swatch' + ((current === hex || (isDefault && !current)) ? ' selected' : '') + (isDefault ? ' swatch-default' : ''),
+            title: label,
+            style: isDefault ? null : 'background:' + hex,
+            onclick: () => { closeAndRemove(dialog); resolve(isDefault ? '' : hex); },
+        }, isDefault ? 'Standard' : '');
+
+        const form = el('form', { method: 'dialog', class: 'dialog-form' },
+            el('h2', { class: 'dialog-title' }, 'Board-Farbe'),
+            el('div', { class: 'swatches' },
+                swatch(null, 'Standard', true),
+                ...BOARD_COLORS.map((c) => swatch(c.hex, c.name)),
+            ),
+            el('div', { class: 'dialog-actions' },
+                el('button', { type: 'button', class: 'btn', onclick: () => { closeAndRemove(dialog); resolve(null); } }, 'Abbrechen'),
+            ),
+        );
+
+        const dialog = el('dialog', { class: 'dialog', oncancel: () => { closeAndRemove(dialog); resolve(null); } }, form);
+        document.body.append(dialog);
+        dialog.showModal();
     });
 }
 

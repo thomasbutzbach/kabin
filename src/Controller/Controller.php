@@ -76,4 +76,22 @@ abstract class Controller
 
         return (int) $value;
     }
+
+    /**
+     * Liest eine optionale Hex-Farbe (#rrggbb). Leerstring oder null bedeutet
+     * "keine Farbe" (Standard) und liefert null. Andere Formate werden
+     * abgelehnt – so gelangt nur validiertes #rrggbb in Datenbank und CSS.
+     */
+    protected function optionalColor(string $key): ?string
+    {
+        $value = $this->request->input($key);
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!\is_string($value) || !\preg_match('/^#[0-9a-fA-F]{6}$/', $value)) {
+            throw ApiException::badRequest("Feld '{$key}' muss eine Farbe im Format #rrggbb sein.");
+        }
+
+        return \strtolower($value);
+    }
 }

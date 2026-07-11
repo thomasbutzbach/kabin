@@ -28,7 +28,7 @@ final class BoardController extends Controller
     public function index(): void
     {
         $boards = $this->db->fetchAll(
-            'SELECT id, name, position FROM board ORDER BY position ASC, id ASC'
+            'SELECT id, name, color, position FROM board ORDER BY position ASC, id ASC'
         );
         Response::json(['boards' => $this->castBoards($boards)]);
     }
@@ -74,6 +74,7 @@ final class BoardController extends Controller
             'board' => [
                 'id'       => (int) $board['id'],
                 'name'     => (string) $board['name'],
+                'color'    => $board['color'] !== null ? (string) $board['color'] : null,
                 'position' => (int) $board['position'],
                 'lanes'    => $laneOut,
             ],
@@ -84,34 +85,58 @@ final class BoardController extends Controller
     public function create(): void
     {
         $name     = $this->requireString('name', 255);
+        $color    = $this->optionalColor('color');
         $position = (new OrderedTable($this->db, 'board'))->appendPosition();
 
         $this->db->run(
-            'INSERT INTO board (name, position) VALUES (:name, :position)',
-            ['name' => $name, 'position' => $position]
+            'INSERT INTO board (name, color, position) VALUES (:name, :color, :position)',
+            ['name' => $name, 'color' => $color, 'position' => $position]
         );
 
         Response::json([
             'board' => [
                 'id'       => $this->db->lastInsertId(),
                 'name'     => $name,
+                'color'    => $color,
                 'position' => $position,
             ],
         ], 201);
     }
 
-    /** PATCH /boards/{id} – umbenennen. */
+    /** PATCH /boards/{id} – umbenennen und/oder Hintergrundfarbe setzen. */
     public function update(int $id): void
     {
         $this->findBoard($id);
-        $name = $this->requireString('name', 255);
 
-        $this->db->run(
-            'UPDATE board SET name = :name WHERE id = :id',
-            ['name' => $name, 'id' => $id]
-        );
+        $name     = $this->optionalString('name', 255);
+        $hasColor = $this->request->has('color');
 
-        Response::json(['board' => ['id' => $id, 'name' => $name]]);
+        if ($name === null && !$hasColor) {
+            throw ApiException::badRequest('Nichts zu aktualisieren.');
+        }
+        if ($name !== null && $name === '') {
+            throw ApiException::badRequest("Feld 'name' darf nicht leer sein.");
+        }
+
+        $sets   = [];
+        $params = ['id' => $id];
+        if ($name !== null) {
+            $sets[]         = 'name = :name';
+            $params['name'] = $name;
+        }
+        if ($hasColor) {
+            $sets[]          = 'color = :color';
+            $params['color'] = $this->optionalColor('color');
+        }
+
+        $this->db->run('UPDATE board SET ' . \implode(', ', $sets) . ' WHERE id = :id', $params);
+
+        $board = $this->findBoard($id);
+        Response::json(['board' => [
+            'id'    => (int) $board['id'],
+            'name'  => (string) $board['name'],
+            'color' => $board['color'] !== null ? (string) $board['color'] : null,
+        ]]);
     }
 
     /** PATCH /boards/{id}/move – an 0-basierte Position verschieben. */
@@ -142,7 +167,7 @@ final class BoardController extends Controller
      */
     private function findBoard(int $id): array
     {
-        $board = $this->db->fetchOne('SELECT id, name, position FROM board WHERE id = :id', ['id' => $id]);
+        $board = $this->db->fetchOne('SELECT id, name, color, position FROM board WHERE id = :id', ['id' => $id]);
         if ($board === null) {
             throw ApiException::notFound('Board nicht gefunden.');
         }
@@ -159,6 +184,7 @@ final class BoardController extends Controller
         return \array_map(static fn (array $b): array => [
             'id'       => (int) $b['id'],
             'name'     => (string) $b['name'],
+            'color'    => $b['color'] !== null ? (string) $b['color'] : null,
             'position' => (int) $b['position'],
         ], $boards);
     }
