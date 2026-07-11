@@ -69,6 +69,7 @@ try {
     $router->add('GET', '/boards', [$boards, 'index']);
     $router->add('POST', '/boards', [$boards, 'create']);
     $router->add('GET', '/boards/{id}', [$boards, 'show']);
+    $router->add('GET', '/boards/{id}/export', [$boards, 'export']);
     $router->add('PATCH', '/boards/{id}', [$boards, 'update']);
     $router->add('PATCH', '/boards/{id}/move', [$boards, 'move']);
     $router->add('DELETE', '/boards/{id}', [$boards, 'delete']);

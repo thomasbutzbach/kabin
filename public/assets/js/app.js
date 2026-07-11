@@ -168,6 +168,7 @@ function renderBoardView() {
             el('h1', { class: 'board-name' }, board.name),
             el('button', { class: 'btn btn-small', onclick: () => onRenameBoard(board) }, 'Umbenennen'),
             el('button', { class: 'btn btn-small', onclick: () => onSetBoardColor(board) }, 'Farbe'),
+            el('button', { class: 'btn btn-small', onclick: () => onExportBoard(board), title: 'Board als JSON exportieren' }, 'Export'),
             el('button', { class: 'btn btn-small btn-danger', onclick: () => onDeleteBoard(board) }, 'Löschen'),
         ),
         el('div', { class: 'board-scroll' + (board.color ? ' has-color' : ''), style: board.color ? 'background:' + board.color : null },
@@ -312,6 +313,25 @@ function onImportTrello() {
     });
     document.body.append(input);
     input.click();
+}
+
+function onExportBoard(board) {
+    guard(async () => {
+        const data = await api.exportBoard(board.id);
+        const json = JSON.stringify(data.export, null, 2);
+        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        const link = el('a', { href: url, download: exportFilename(board.name) });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showInfo('Board exportiert.');
+    });
+}
+
+function exportFilename(name) {
+    const base = (name || 'board').replace(/[^\p{L}\p{N}._-]+/gu, '_').replace(/^_+|_+$/g, '');
+    return (base || 'board') + '.json';
 }
 
 function onRenameBoard(board) {
