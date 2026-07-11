@@ -113,6 +113,9 @@ async function enterApp() {
 
 function render() {
     const app = root();
+    // Horizontale Scroll-Position sichern, damit das Neu-Rendern (z. B. nach
+    // einem Drag & Drop) die Ansicht nicht zur ersten Lane zurückspringt.
+    const scroll = captureBoardScroll();
     app.removeAttribute('aria-busy');
     clear(app);
     app.append(renderHeader());
@@ -121,6 +124,23 @@ function render() {
     if (state.view === 'board' && Sortable) {
         attachSortables();
     }
+    restoreBoardScroll(scroll);
+}
+
+// Scroll-Position des Board-Containers festhalten – inkl. Board-ID, damit sie
+// nur beim erneuten Rendern desselben Boards wiederhergestellt wird (beim
+// Wechsel auf ein anderes Board soll bewusst links begonnen werden).
+function captureBoardScroll() {
+    const container = document.querySelector('.board-scroll');
+    const lanes = document.querySelector('.lanes');
+    if (!container || !lanes) return null;
+    return { boardId: Number(lanes.dataset.boardId), left: container.scrollLeft };
+}
+
+function restoreBoardScroll(prev) {
+    if (!prev || state.view !== 'board' || !state.board || state.board.id !== prev.boardId) return;
+    const container = document.querySelector('.board-scroll');
+    if (container) container.scrollLeft = prev.left;
 }
 
 function renderHeader() {
