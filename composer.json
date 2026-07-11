@@ -1,0 +1,21 @@
+{
+    "name": "thomasbutzbach/kabin",
+    "description": "Eine minimalistische, self-hosted Single-User-Alternative zu Trello.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo": "*",
+        "ext-mbstring": "*",
+        "erusev/parsedown": "^1.7",
+        "ezyang/htmlpurifier": "^4.17"
+    },
+    "autoload": {
+        "psr-4": {
+            "Kabin\\": "src/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
