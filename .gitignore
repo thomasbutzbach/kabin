@@ -1,0 +1,25 @@
+# Lokale Projekt-Dokumentation (gehört nicht ins Repo)
+/CLAUDE.md
+/kabin-konzept.md
+
+# PHP / Dependencies
+/vendor/
+composer.phar
+
+# Lokale Konfiguration & Secrets
+.env
+.env.local
+config.local.php
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / temporäre Dateien
+*.log
