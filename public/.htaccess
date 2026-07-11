@@ -1,0 +1,23 @@
+# kabin – Apache-Rewrites für Produktion/Shared Hosting.
+# DocumentRoot muss auf dieses public/-Verzeichnis zeigen.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # API: alles unter /api an den Front-Controller.
+    RewriteRule ^api(/.*)?$ api/index.php [QSA,L]
+
+    # Bereits existierende Dateien direkt ausliefern.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Alles andere: App-Shell (clientseitiges Routing).
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Konfiguration niemals ausliefern (liegt ohnehin außerhalb von public/,
+# doppelte Absicherung schadet aber nicht).
+<FilesMatch "\.(local|example)\.php$">
+    Require all denied
+</FilesMatch>
