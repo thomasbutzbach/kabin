@@ -1,0 +1,290 @@
+/* kabin – Oberfläche. Bewusst schlank, ohne Framework. */
+
+:root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --lane-bg: #ebecf0;
+    --text: #172b4d;
+    --text-muted: #5e6c84;
+    --border: #dfe1e6;
+    --primary: #0c66e4;
+    --primary-hover: #0055cc;
+    --danger: #c9372c;
+    --danger-hover: #ae2e24;
+    --shadow: 0 1px 2px rgba(9, 30, 66, 0.15);
+    --radius: 6px;
+    --header-h: 52px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+}
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+.loading { padding: 2rem; color: var(--text-muted); }
+
+/* -------------------------------------------------------- Buttons */
+
+.btn {
+    font: inherit;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    line-height: 1.2;
+}
+.btn:hover { background: #f1f2f4; }
+.btn-small { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.btn-block { width: 100%; }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-danger { background: var(--surface); border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger); color: #fff; }
+.btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.icon-btn {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0.15rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+.icon-btn:hover { background: rgba(9, 30, 66, 0.08); }
+
+/* -------------------------------------------------------- Header */
+
+.app-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: var(--header-h);
+    padding: 0 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+.brand { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; }
+
+.board-tabs { display: flex; gap: 0.25rem; overflow-x: auto; flex: 1; }
+.board-tab {
+    font: inherit;
+    white-space: nowrap;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.board-tab:hover { background: var(--lane-bg); color: var(--text); }
+.board-tab.active { background: var(--lane-bg); color: var(--text); font-weight: 600; }
+
+.header-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+/* -------------------------------------------------------- Board */
+
+.board-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+.board-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 1rem;
+}
+.board-name { font-size: 1.1rem; margin: 0; }
+
+.board-scroll {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0 1rem 1rem;
+    overflow-x: auto;
+    flex: 1;
+    min-height: 0;
+}
+
+.lanes { display: flex; align-items: flex-start; gap: 0.75rem; }
+
+.lane {
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+    max-height: 100%;
+    background: var(--lane-bg);
+    border-radius: var(--radius);
+    flex-shrink: 0;
+}
+.lane-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.6rem;
+    cursor: grab;
+}
+.lane-title { font-weight: 600; font-size: 0.95rem; }
+.lane-menu { display: flex; gap: 0.1rem; }
+
+.lane-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    overflow-y: auto;
+    /* Genug Fläche, damit auch leere Lanes ein bequemes Drop-Ziel sind. */
+    min-height: 2.5rem;
+}
+
+.add-card, .add-lane {
+    font: inherit;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    text-align: left;
+    cursor: pointer;
+    padding: 0.5rem 0.6rem;
+    border-radius: var(--radius);
+}
+.add-card { margin: 0.35rem 0.5rem 0.5rem; }
+.add-card:hover { background: rgba(9, 30, 66, 0.08); color: var(--text); }
+
+.add-lane {
+    width: 280px;
+    flex-shrink: 0;
+    background: rgba(9, 30, 66, 0.04);
+    color: var(--text-muted);
+}
+.add-lane:hover { background: rgba(9, 30, 66, 0.08); color: var(--text); }
+
+/* -------------------------------------------------------- Karten */
+
+.card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 0.55rem 0.65rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+.card:hover { background: #fafbfc; }
+.card-headline { font-weight: 600; }
+.card-headline p { margin: 0; }
+.card-body {
+    margin-top: 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+}
+.card-body p { margin: 0 0 0.35rem; }
+.card-body :last-child { margin-bottom: 0; }
+.card-headline pre, .card-body pre {
+    background: #f4f5f7; padding: 0.4rem; border-radius: 4px; overflow-x: auto; font-size: 0.8rem;
+}
+.card-headline code, .card-body code { background: #f4f5f7; padding: 0.05rem 0.25rem; border-radius: 3px; }
+
+.sortable-ghost { opacity: 0.4; }
+.sortable-chosen { box-shadow: 0 4px 8px rgba(9, 30, 66, 0.25); }
+
+/* -------------------------------------------------------- Login */
+
+.login { display: flex; align-items: center; justify-content: center; flex: 1; }
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: min(90vw, 320px);
+    padding: 2rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+.login-title { margin: 0 0 0.5rem; text-align: center; letter-spacing: -0.03em; }
+
+/* -------------------------------------------------------- Leerzustand */
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    flex: 1;
+    color: var(--text-muted);
+}
+
+/* -------------------------------------------------------- Archiv */
+
+.archive { padding: 1rem; overflow-y: auto; flex: 1; }
+.archive-board-name { margin: 1rem 0 0.5rem; }
+.archive-lane { margin: 0 0 1rem 0.5rem; }
+.archive-lane-title { margin: 0.5rem 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
+.archive-card { cursor: default; max-width: 480px; margin-bottom: 0.5rem; }
+.archive-card .btn { margin-top: 0.5rem; }
+
+/* -------------------------------------------------------- Dialoge */
+
+.dialog {
+    border: none;
+    border-radius: 8px;
+    padding: 0;
+    box-shadow: 0 8px 24px rgba(9, 30, 66, 0.35);
+    width: min(92vw, 480px);
+}
+.dialog::backdrop { background: rgba(9, 30, 66, 0.5); }
+.dialog-form { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.25rem; }
+.dialog-title { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.dialog-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+.dialog-message { margin: 0; color: var(--text-muted); }
+.dialog-input {
+    font: inherit;
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    resize: vertical;
+}
+.dialog-headline { font-weight: 600; }
+.dialog-body { min-height: 8rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
+
+/* -------------------------------------------------------- Fehlerbanner */
+
+.error-banner {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translate(-50%, 2rem);
+    background: var(--danger);
+    color: #fff;
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    max-width: 90vw;
+    z-index: 1000;
+}
+.error-banner.visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* -------------------------------------------------------- Mobil */
+
+@media (max-width: 640px) {
+    .app-header { flex-wrap: wrap; height: auto; padding: 0.5rem; gap: 0.5rem; }
+    .board-tabs { order: 3; width: 100%; }
+    .lane { width: 85vw; }
+    .add-lane { width: 85vw; }
+}

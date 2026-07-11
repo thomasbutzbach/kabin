@@ -1,0 +1,391 @@
+// kabin – clientseitige Oberfläche.
+// Rendert Login, Board-Ansicht (Lanes + Karten, Drag & Drop) und Archiv.
+// Sämtliche Serverkommunikation läuft über api.js; gerendertes Markdown
+// kommt bereits sanitisiert vom Backend.
+
+import { api, setCsrfToken, ApiError } from './api.js';
+import { el, clear, promptDialog, confirmDialog, cardDialog, showError } from './ui.js';
+
+const Sortable = window.Sortable;
+const LAST_BOARD_KEY = 'kabin.lastBoardId';
+
+const state = {
+    boards: [],
+    currentBoardId: null,
+    board: null,
+    view: 'board',   // 'board' | 'archive'
+    archive: [],
+};
+
+const root = () => document.getElementById('app');
+
+// ---------------------------------------------------------------- Fehler
+
+function handleError(err) {
+    if (err instanceof ApiError && err.status === 401) {
+        setCsrfToken(null);
+        showError('Sitzung abgelaufen. Bitte erneut anmelden.');
+        renderLogin();
+        return;
+    }
+    console.error(err);
+    showError(err instanceof ApiError ? err.message : 'Ein Fehler ist aufgetreten.');
+}
+
+async function guard(fn) {
+    try {
+        await fn();
+    } catch (err) {
+        handleError(err);
+    }
+}
+
+// ---------------------------------------------------------------- Laden
+
+async function loadBoards() {
+    state.boards = (await api.boards()).boards;
+}
+
+async function loadBoard(id) {
+    const data = await api.board(id);
+    state.board = data.board;
+    state.currentBoardId = id;
+    localStorage.setItem(LAST_BOARD_KEY, String(id));
+}
+
+async function refreshBoard() {
+    if (state.currentBoardId !== null) {
+        await loadBoard(state.currentBoardId);
+    }
+    render();
+}
+
+function pickInitialBoardId() {
+    if (state.boards.length === 0) return null;
+    const stored = Number(localStorage.getItem(LAST_BOARD_KEY));
+    return state.boards.some((b) => b.id === stored) ? stored : state.boards[0].id;
+}
+
+// ---------------------------------------------------------------- Login
+
+function renderLogin() {
+    const app = root();
+    app.removeAttribute('aria-busy');
+    clear(app);
+
+    const password = el('input', { type: 'password', class: 'dialog-input', placeholder: 'Passwort', autocomplete: 'current-password', required: 'required' });
+
+    const form = el('form', { class: 'login-form',
+        onsubmit: (e) => {
+            e.preventDefault();
+            guard(async () => {
+                const res = await api.login(password.value);
+                setCsrfToken(res.csrf_token);
+                await enterApp();
+            });
+        } },
+        el('h1', { class: 'login-title' }, 'kabin'),
+        el('label', { class: 'dialog-label' }, 'Passwort'),
+        password,
+        el('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Anmelden'),
+    );
+
+    app.append(el('div', { class: 'login' }, form));
+    password.focus();
+}
+
+// ---------------------------------------------------------------- App-Einstieg
+
+async function enterApp() {
+    await loadBoards();
+    state.currentBoardId = pickInitialBoardId();
+    if (state.currentBoardId !== null) {
+        await loadBoard(state.currentBoardId);
+    } else {
+        state.board = null;
+    }
+    state.view = 'board';
+    render();
+}
+
+// ---------------------------------------------------------------- Rendern
+
+function render() {
+    const app = root();
+    app.removeAttribute('aria-busy');
+    clear(app);
+    app.append(renderHeader());
+    app.append(state.view === 'archive' ? renderArchive() : renderBoardView());
+
+    if (state.view === 'board' && Sortable) {
+        attachSortables();
+    }
+}
+
+function renderHeader() {
+    const tabs = el('nav', { class: 'board-tabs' },
+        ...state.boards.map((b) => el('button', {
+            class: 'board-tab' + (b.id === state.currentBoardId && state.view === 'board' ? ' active' : ''),
+            dataset: { boardId: b.id },
+            onclick: () => guard(async () => { state.view = 'board'; await loadBoard(b.id); render(); }),
+        }, b.name)),
+    );
+
+    return el('header', { class: 'app-header' },
+        el('div', { class: 'brand' }, 'kabin'),
+        tabs,
+        el('div', { class: 'header-actions' },
+            el('button', { class: 'btn btn-small', onclick: onCreateBoard }, '+ Board'),
+            el('button', { class: 'btn btn-small' + (state.view === 'archive' ? ' active' : ''), onclick: onToggleArchive },
+                state.view === 'archive' ? 'Zurück' : 'Archiv'),
+            el('button', { class: 'btn btn-small', onclick: onLogout }, 'Abmelden'),
+        ),
+    );
+}
+
+function renderBoardView() {
+    if (state.boards.length === 0) {
+        return el('main', { class: 'empty-state' },
+            el('p', {}, 'Noch kein Board vorhanden.'),
+            el('button', { class: 'btn btn-primary', onclick: onCreateBoard }, 'Erstes Board anlegen'),
+        );
+    }
+
+    const board = state.board;
+    const lanes = el('div', { class: 'lanes', dataset: { boardId: board.id } },
+        ...board.lanes.map(renderLane),
+    );
+
+    return el('main', { class: 'board-main' },
+        el('div', { class: 'board-toolbar' },
+            el('h1', { class: 'board-name' }, board.name),
+            el('button', { class: 'btn btn-small', onclick: () => onRenameBoard(board) }, 'Umbenennen'),
+            el('button', { class: 'btn btn-small btn-danger', onclick: () => onDeleteBoard(board) }, 'Löschen'),
+        ),
+        el('div', { class: 'board-scroll' },
+            lanes,
+            el('button', { class: 'add-lane', onclick: () => onCreateLane(board.id) }, '+ Lane'),
+        ),
+    );
+}
+
+function renderLane(lane) {
+    const cards = el('div', { class: 'lane-cards', dataset: { laneId: lane.id } },
+        ...lane.cards.map(renderCard),
+    );
+
+    return el('section', { class: 'lane', dataset: { laneId: lane.id } },
+        el('div', { class: 'lane-header' },
+            el('span', { class: 'lane-title' }, lane.title),
+            el('div', { class: 'lane-menu' },
+                el('button', { class: 'icon-btn', title: 'Umbenennen', onclick: () => onRenameLane(lane) }, '✎'),
+                el('button', { class: 'icon-btn', title: 'Löschen', onclick: () => onDeleteLane(lane) }, '🗑'),
+            ),
+        ),
+        cards,
+        el('button', { class: 'add-card', onclick: () => onCreateCard(lane.id) }, '+ Karte'),
+    );
+}
+
+function renderCard(card) {
+    return el('article', { class: 'card', dataset: { cardId: card.id }, onclick: () => onEditCard(card) },
+        el('div', { class: 'card-headline', html: card.headline_html }),
+        card.body_html ? el('div', { class: 'card-body', html: card.body_html }) : null,
+    );
+}
+
+function renderArchive() {
+    if (state.archive.length === 0) {
+        return el('main', { class: 'empty-state' }, el('p', {}, 'Keine archivierten Karten.'));
+    }
+
+    return el('main', { class: 'archive' },
+        ...state.archive.map((board) => el('section', { class: 'archive-board' },
+            el('h2', { class: 'archive-board-name' }, board.name),
+            ...board.lanes.map((lane) => el('div', { class: 'archive-lane' },
+                el('h3', { class: 'archive-lane-title' }, lane.title),
+                ...lane.cards.map((card) => el('article', { class: 'card archive-card' },
+                    el('div', { class: 'card-headline', html: card.headline_html }),
+                    card.body_html ? el('div', { class: 'card-body', html: card.body_html }) : null,
+                    el('button', { class: 'btn btn-small', onclick: () => onReactivate(card.id) }, 'Reaktivieren'),
+                )),
+            )),
+        )),
+    );
+}
+
+// ---------------------------------------------------------------- Drag & Drop
+
+function attachSortables() {
+    // Boards sortieren.
+    const tabs = document.querySelector('.board-tabs');
+    if (tabs) {
+        new Sortable(tabs, {
+            animation: 150,
+            onEnd: (evt) => guard(async () => {
+                await api.moveBoard(Number(evt.item.dataset.boardId), evt.newIndex);
+                await loadBoards();
+                render();
+            }),
+        });
+    }
+
+    // Lanes innerhalb des Boards sortieren (nur über den Lane-Kopf ziehbar).
+    const lanes = document.querySelector('.lanes');
+    if (lanes) {
+        new Sortable(lanes, {
+            group: 'lanes',
+            handle: '.lane-header',
+            animation: 150,
+            onEnd: (evt) => guard(async () => {
+                await api.moveLane(Number(evt.item.dataset.laneId), evt.newIndex);
+                await refreshBoard();
+            }),
+        });
+    }
+
+    // Karten innerhalb/zwischen Lanes verschieben.
+    document.querySelectorAll('.lane-cards').forEach((container) => {
+        new Sortable(container, {
+            group: 'cards',
+            animation: 150,
+            onEnd: (evt) => guard(async () => {
+                await api.moveCard(
+                    Number(evt.item.dataset.cardId),
+                    Number(evt.to.dataset.laneId),
+                    evt.newIndex,
+                );
+                await refreshBoard();
+            }),
+        });
+    });
+}
+
+// ---------------------------------------------------------------- Aktionen
+
+function onCreateBoard() {
+    guard(async () => {
+        const name = await promptDialog({ title: 'Neues Board', label: 'Name', submitLabel: 'Anlegen' });
+        if (!name) return;
+        const res = await api.createBoard(name);
+        await loadBoards();
+        state.view = 'board';
+        await loadBoard(res.board.id);
+        render();
+    });
+}
+
+function onRenameBoard(board) {
+    guard(async () => {
+        const name = await promptDialog({ title: 'Board umbenennen', label: 'Name', value: board.name });
+        if (!name) return;
+        await api.renameBoard(board.id, name);
+        await loadBoards();
+        await refreshBoard();
+    });
+}
+
+function onDeleteBoard(board) {
+    guard(async () => {
+        const ok = await confirmDialog({ title: 'Board löschen?', message: `„${board.name}" samt allen Lanes und Karten wird gelöscht.`, confirmLabel: 'Löschen', danger: true });
+        if (!ok) return;
+        await api.deleteBoard(board.id);
+        localStorage.removeItem(LAST_BOARD_KEY);
+        await enterApp();
+    });
+}
+
+function onCreateLane(boardId) {
+    guard(async () => {
+        const title = await promptDialog({ title: 'Neue Lane', label: 'Titel', submitLabel: 'Anlegen' });
+        if (!title) return;
+        await api.createLane(boardId, title);
+        await refreshBoard();
+    });
+}
+
+function onRenameLane(lane) {
+    guard(async () => {
+        const title = await promptDialog({ title: 'Lane umbenennen', label: 'Titel', value: lane.title });
+        if (!title) return;
+        await api.renameLane(lane.id, title);
+        await refreshBoard();
+    });
+}
+
+function onDeleteLane(lane) {
+    guard(async () => {
+        const ok = await confirmDialog({ title: 'Lane löschen?', message: `„${lane.title}" samt allen Karten wird gelöscht.`, confirmLabel: 'Löschen', danger: true });
+        if (!ok) return;
+        await api.deleteLane(lane.id);
+        await refreshBoard();
+    });
+}
+
+function onCreateCard(laneId) {
+    guard(async () => {
+        const res = await cardDialog({ isNew: true });
+        if (!res || res.action !== 'save') return;
+        await api.createCard(laneId, res.headline, res.body);
+        await refreshBoard();
+    });
+}
+
+function onEditCard(card) {
+    guard(async () => {
+        const res = await cardDialog({ headline: card.headline, body: card.body });
+        if (!res) return;
+
+        if (res.action === 'save') {
+            await api.updateCard(card.id, { headline: res.headline, body: res.body });
+        } else if (res.action === 'archive') {
+            await api.archiveCard(card.id);
+        } else if (res.action === 'delete') {
+            const ok = await confirmDialog({ title: 'Karte löschen?', message: 'Die Karte wird endgültig gelöscht.', confirmLabel: 'Löschen', danger: true });
+            if (!ok) return;
+            await api.deleteCard(card.id);
+        }
+        await refreshBoard();
+    });
+}
+
+function onReactivate(cardId) {
+    guard(async () => {
+        await api.unarchiveCard(cardId);
+        state.archive = (await api.archive()).boards;
+        render();
+    });
+}
+
+function onToggleArchive() {
+    guard(async () => {
+        if (state.view === 'archive') {
+            state.view = 'board';
+            render();
+            return;
+        }
+        state.archive = (await api.archive()).boards;
+        state.view = 'archive';
+        render();
+    });
+}
+
+function onLogout() {
+    guard(async () => {
+        await api.logout();
+        setCsrfToken(null);
+        renderLogin();
+    });
+}
+
+// ---------------------------------------------------------------- Start
+
+guard(async () => {
+    const session = await api.session();
+    if (session.authenticated) {
+        setCsrfToken(session.csrf_token);
+        await enterApp();
+    } else {
+        renderLogin();
+    }
+});

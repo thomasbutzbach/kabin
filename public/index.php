@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 /**
- * App-Shell (Platzhalter).
- *
- * Ohne Konfiguration wird auf den Installer verwiesen. Das eigentliche
- * clientseitig gerenderte Frontend (Login-Ansicht, Boards, Drag & Drop)
- * folgt in einem eigenen Schritt.
+ * App-Shell. Liefert nur das HTML-Grundgerüst; die Oberfläche wird
+ * clientseitig gerendert (siehe assets/js/app.js). Ohne Konfiguration
+ * geht es zum Installer.
  */
 
 require \dirname(__DIR__) . '/vendor/autoload.php';
@@ -23,9 +21,15 @@ if (!\Kabin\Config::exists()) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>kabin</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
-    <h1>kabin</h1>
-    <p>Backend ist installiert. Das Frontend folgt in Kürze.</p>
+    <div id="app" aria-busy="true">
+        <div class="loading">Lädt …</div>
+    </div>
+
+    <!-- Drag & Drop: SortableJS, self-hosted -->
+    <script src="/assets/vendor/Sortable.min.js"></script>
+    <script type="module" src="/assets/js/app.js"></script>
 </body>
 </html>
