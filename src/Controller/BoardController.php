@@ -163,6 +163,54 @@ final class BoardController extends Controller
     }
 
     /**
+     * GET /boards/{id}/export – Board als schlankes JSON.
+     *
+     * Bewusst im minimalen Trello-kompatiblen Format (name/lists/cards), damit
+     * die exportierte Datei über denselben Importer wieder eingelesen werden
+     * kann. Enthält alle Lanes und alle Karten (aktiv + archiviert). Archiviert
+     * wird als `closed` abgebildet.
+     */
+    public function export(int $id): void
+    {
+        $board = $this->findBoard($id);
+
+        $lanes = $this->db->fetchAll(
+            'SELECT id, title, position FROM lane WHERE board_id = :board_id ORDER BY position ASC, id ASC',
+            ['board_id' => $id]
+        );
+
+        $cards = $this->db->fetchAll(
+            'SELECT c.id, c.lane_id, c.headline, c.body, c.position, c.archived_at
+               FROM card c
+               JOIN lane l ON l.id = c.lane_id
+              WHERE l.board_id = :board_id
+              ORDER BY c.position ASC, c.id ASC',
+            ['board_id' => $id]
+        );
+
+        $lists = \array_map(static fn (array $l): array => [
+            'id'     => (string) $l['id'],
+            'name'   => (string) $l['title'],
+            'pos'    => (int) $l['position'],
+            'closed' => false,
+        ], $lanes);
+
+        $cardsOut = \array_map(static fn (array $c): array => [
+            'name'   => (string) $c['headline'],
+            'desc'   => (string) $c['body'],
+            'idList' => (string) $c['lane_id'],
+            'pos'    => (int) $c['position'],
+            'closed' => $c['archived_at'] !== null,
+        ], $cards);
+
+        Response::json(['export' => [
+            'name'  => (string) $board['name'],
+            'lists' => $lists,
+            'cards' => $cardsOut,
+        ]]);
+    }
+
+    /**
      * @return array<string,mixed>
      */
     private function findBoard(int $id): array
