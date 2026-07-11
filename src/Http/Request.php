@@ -73,6 +73,15 @@ final class Request
         return $this->body[$key] ?? $default;
     }
 
+    /**
+     * Ob ein Feld im Body vorhanden ist (auch wenn sein Wert null ist).
+     * Nötig, um "nicht gesendet" von "bewusst auf null gesetzt" zu trennen.
+     */
+    public function has(string $key): bool
+    {
+        return \array_key_exists($key, $this->body);
+    }
+
     public function header(string $name): ?string
     {
         return $this->headers[\strtolower($name)] ?? null;

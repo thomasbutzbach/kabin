@@ -4,7 +4,7 @@
 // kommt bereits sanitisiert vom Backend.
 
 import { api, setCsrfToken, ApiError } from './api.js';
-import { el, clear, promptDialog, confirmDialog, cardDialog, showError } from './ui.js';
+import { el, clear, promptDialog, confirmDialog, cardDialog, colorDialog, showError } from './ui.js';
 
 const Sortable = window.Sortable;
 const LAST_BOARD_KEY = 'kabin.lastBoardId';
@@ -128,7 +128,9 @@ function renderHeader() {
             class: 'board-tab' + (b.id === state.currentBoardId && state.view === 'board' ? ' active' : ''),
             dataset: { boardId: b.id },
             onclick: () => guard(async () => { state.view = 'board'; await loadBoard(b.id); render(); }),
-        }, b.name)),
+        },
+        b.color ? el('span', { class: 'tab-dot', style: 'background:' + b.color }) : null,
+        b.name)),
     );
 
     return el('header', { class: 'app-header' },
@@ -160,9 +162,10 @@ function renderBoardView() {
         el('div', { class: 'board-toolbar' },
             el('h1', { class: 'board-name' }, board.name),
             el('button', { class: 'btn btn-small', onclick: () => onRenameBoard(board) }, 'Umbenennen'),
+            el('button', { class: 'btn btn-small', onclick: () => onSetBoardColor(board) }, 'Farbe'),
             el('button', { class: 'btn btn-small btn-danger', onclick: () => onDeleteBoard(board) }, 'Löschen'),
         ),
-        el('div', { class: 'board-scroll' },
+        el('div', { class: 'board-scroll' + (board.color ? ' has-color' : ''), style: board.color ? 'background:' + board.color : null },
             lanes,
             el('button', { class: 'add-lane', onclick: () => onCreateLane(board.id) }, '+ Lane'),
         ),
@@ -279,8 +282,18 @@ function onRenameBoard(board) {
     guard(async () => {
         const name = await promptDialog({ title: 'Board umbenennen', label: 'Name', value: board.name });
         if (!name) return;
-        await api.renameBoard(board.id, name);
+        await api.updateBoard(board.id, { name });
         await loadBoards();
+        await refreshBoard();
+    });
+}
+
+function onSetBoardColor(board) {
+    guard(async () => {
+        const color = await colorDialog({ current: board.color || null });
+        if (color === null) return; // abgebrochen
+        await api.updateBoard(board.id, { color });
+        await loadBoards();       // Farbpunkte in den Tabs aktualisieren
         await refreshBoard();
     });
 }

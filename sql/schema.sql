@@ -7,6 +7,7 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS board (
     id       INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name     VARCHAR(255) NOT NULL,
+    color    VARCHAR(7) NULL DEFAULT NULL,  -- Hintergrundfarbe als #rrggbb, NULL = Standard
     position INT NOT NULL,
     PRIMARY KEY (id),
     KEY idx_board_position (position)

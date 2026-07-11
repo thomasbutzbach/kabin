@@ -51,8 +51,8 @@ export const api = {
     // Boards
     boards: () => request('GET', '/boards'),
     board: (id) => request('GET', '/boards/' + id),
-    createBoard: (name) => request('POST', '/boards', { name }),
-    renameBoard: (id, name) => request('PATCH', '/boards/' + id, { name }),
+    createBoard: (name, color) => request('POST', '/boards', { name, color: color || null }),
+    updateBoard: (id, fields) => request('PATCH', '/boards/' + id, fields),
     moveBoard: (id, index) => request('PATCH', '/boards/' + id + '/move', { index }),
     deleteBoard: (id) => request('DELETE', '/boards/' + id),
 
