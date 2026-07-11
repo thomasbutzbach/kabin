@@ -223,16 +223,24 @@ export function colorDialog({ current = null }) {
     });
 }
 
-let errorTimer = null;
+let bannerTimer = null;
 
-export function showError(message) {
-    let banner = document.querySelector('.error-banner');
+function showBanner(message, variant) {
+    let banner = document.querySelector('.toast-banner');
     if (!banner) {
-        banner = el('div', { class: 'error-banner', role: 'alert' });
+        banner = el('div', { class: 'toast-banner', role: 'status' });
         document.body.append(banner);
     }
     banner.textContent = message;
-    banner.classList.add('visible');
-    clearTimeout(errorTimer);
-    errorTimer = setTimeout(() => banner.classList.remove('visible'), 4000);
+    banner.className = 'toast-banner ' + variant + ' visible';
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => banner.classList.remove('visible'), 4000);
+}
+
+export function showError(message) {
+    showBanner(message, 'error');
+}
+
+export function showInfo(message) {
+    showBanner(message, 'info');
 }

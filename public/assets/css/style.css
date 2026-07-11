@@ -260,13 +260,15 @@ html, body {
 
 /* -------------------------------------------------------- Fehlerbanner */
 
-.error-banner {
+.toast-banner {
     position: fixed; left: 50%; bottom: 1.5rem; transform: translate(-50%, 2rem);
-    background: var(--danger); color: #fff; padding: 0.65rem 1.1rem; border-radius: var(--radius);
+    color: #fff; padding: 0.65rem 1.1rem; border-radius: var(--radius);
     box-shadow: var(--shadow-md); opacity: 0; pointer-events: none;
     transition: opacity 0.2s, transform 0.2s; max-width: 90vw; z-index: 1000;
 }
-.error-banner.visible { opacity: 1; transform: translate(-50%, 0); }
+.toast-banner.error { background: var(--danger); }
+.toast-banner.info { background: var(--accent); }
+.toast-banner.visible { opacity: 1; transform: translate(-50%, 0); }
 
 /* -------------------------------------------------------- Bewegung / Mobil */
 

@@ -72,4 +72,7 @@ export const api = {
 
     // Archiv
     archive: () => request('GET', '/archive'),
+
+    // Import
+    importTrello: (data) => request('POST', '/import/trello', { data }),
 };
