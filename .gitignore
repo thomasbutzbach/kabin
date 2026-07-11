@@ -11,6 +11,9 @@ composer.phar
 .env.local
 config.local.php
 
+# Laufzeit-Zustand (Brute-Force-Bremse)
+login_throttle.json
+
 # Editor / IDE
 .vscode/
 .idea/

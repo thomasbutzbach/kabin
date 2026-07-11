@@ -16,6 +16,15 @@
     RewriteRule ^ index.php [L]
 </IfModule>
 
+# Security-Header als Fallback auch für statische Assets (CSS/JS), die nicht
+# durch PHP laufen. Die Content-Security-Policy setzt PHP kontextabhängig
+# selbst (App/API/Installer) und bleibt hier bewusst außen vor.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+</IfModule>
+
 # Konfiguration niemals ausliefern (liegt ohnehin außerhalb von public/,
 # doppelte Absicherung schadet aber nicht).
 <FilesMatch "\.(local|example)\.php$">

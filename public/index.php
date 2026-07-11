@@ -15,6 +15,8 @@ if (!\Kabin\Config::exists()) {
     exit;
 }
 
+\Kabin\Http\Security::apply(\Kabin\Http\Security::CSP_APP);
+
 $version = \htmlspecialchars(\Kabin\Version::current(), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>

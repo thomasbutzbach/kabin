@@ -14,6 +14,8 @@ use Kabin\Config;
 
 require \dirname(__DIR__) . '/vendor/autoload.php';
 
+\Kabin\Http\Security::apply(\Kabin\Http\Security::CSP_INSTALLER);
+
 $configPath = Config::filePath();
 $schemaPath = Config::rootPath() . '/sql/schema.sql';
 

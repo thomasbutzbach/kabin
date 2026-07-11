@@ -24,6 +24,8 @@ use Kabin\Http\ApiException;
 use Kabin\Http\Request;
 use Kabin\Http\Response;
 use Kabin\Http\Router;
+use Kabin\Http\Security;
+use Kabin\LoginThrottle;
 use Kabin\Markdown;
 
 require \dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -31,6 +33,8 @@ require \dirname(__DIR__, 2) . '/vendor/autoload.php';
 $request = Request::fromGlobals();
 
 try {
+    Security::apply(Security::CSP_API);
+
     if (!Config::exists()) {
         throw new ApiException(503, 'kabin ist noch nicht installiert. Bitte /install.php aufrufen.');
     }
@@ -40,7 +44,8 @@ try {
     $auth->startSession();
 
     // Auth-Routen: ohne Login, ohne CSRF.
-    $authController = new AuthController($auth, $request);
+    $throttle       = new LoginThrottle(Config::rootPath() . '/login_throttle.json');
+    $authController = new AuthController($auth, $request, $throttle);
     $authRouter     = new Router();
     $authRouter->add('POST', '/auth/login', [$authController, 'login']);
     $authRouter->add('POST', '/auth/logout', [$authController, 'logout']);
