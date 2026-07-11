@@ -6,6 +6,9 @@
 /vendor/
 composer.phar
 
+# Build-Artefakt (wird von build.sh erzeugt)
+/dist/
+
 # Lokale Konfiguration & Secrets
 .env
 .env.local
