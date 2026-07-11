@@ -31,12 +31,22 @@ echo -e "${BLUE}📁 Bereite dist-Ordner vor...${NC}"
 rm -rf dist
 mkdir -p dist
 
-# 2. Composer-Metadaten kopieren und Produktions-Abhängigkeiten bauen.
-#    --working-dir=dist installiert vendor/ direkt nach dist/, ohne das
-#    lokale Entwicklungs-vendor/ anzufassen.
+# 2. Composer-Metadaten UND Anwendungscode kopieren – BEIDES muss vor dem
+#    composer install vorhanden sein: --optimize-autoloader/--classmap-
+#    authoritative scannt die PSR-4-Pfade (src/) und baut daraus den Classmap.
+#    Fehlt src/ zu diesem Zeitpunkt, fehlen alle Kabin\-Klassen im Classmap
+#    und der authoritative Autoloader findet sie zur Laufzeit NICHT (→ 500).
 echo -e "${BLUE}📦 Kopiere composer.json / composer.lock...${NC}"
 cp composer.json composer.lock dist/
 
+echo -e "${BLUE}📋 Kopiere Anwendungscode (src, sql)...${NC}"
+cp -r src dist/src
+cp -r sql dist/sql
+
+# 3. Produktions-Abhängigkeiten bauen.
+#    --working-dir=dist installiert vendor/ direkt nach dist/, ohne das
+#    lokale Entwicklungs-vendor/ anzufassen. Der Classmap enthält jetzt auch
+#    die Kabin\-Klassen, weil dist/src/ oben bereits kopiert wurde.
 if ! command -v composer >/dev/null 2>&1; then
     echo -e "${RED}✗ Composer nicht gefunden. Bitte Composer installieren (https://getcomposer.org).${NC}"
     exit 1
@@ -50,11 +60,6 @@ composer install \
     --no-interaction \
     --no-progress \
     --working-dir=dist
-
-# 3. Anwendungscode kopieren (liegt AUSSERHALB des öffentlichen Ordners)
-echo -e "${BLUE}📋 Kopiere Anwendungscode (src, sql)...${NC}"
-cp -r src dist/src
-cp -r sql dist/sql
 
 # 4. Öffentlichen Ordner (DocumentRoot) kopieren – inkl. .htaccess
 echo -e "${BLUE}🌐 Kopiere öffentlichen Ordner (public → DocumentRoot)...${NC}"
