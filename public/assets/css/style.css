@@ -170,6 +170,10 @@ html, body {
 }
 .card-body p { margin: 0 0 0.35rem; }
 .card-body :last-child { margin-bottom: 0; }
+/* Listen kompakt halten – Standard-Einrückung verschwendet Kartenplatz. */
+.card-headline ul, .card-headline ol,
+.card-body ul, .card-body ol { margin: 0.25rem 0; padding-left: 1.15rem; }
+.card-headline li, .card-body li { margin: 0.1rem 0; }
 .card-headline pre, .card-body pre {
     background: #efe9dd; padding: 0.4rem; border-radius: 5px; overflow-x: auto; font-size: 0.8rem;
 }
