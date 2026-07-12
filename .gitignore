@@ -21,6 +21,7 @@ login_throttle.json
 .vscode/
 .idea/
 *.swp
+*.code-workspace
 *~
 
 # OS

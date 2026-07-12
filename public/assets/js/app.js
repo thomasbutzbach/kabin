@@ -91,7 +91,10 @@ function renderLogin() {
         el('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Anmelden'),
     );
 
-    app.append(el('div', { class: 'login' }, form));
+    app.append(el('div', { class: 'login' },
+        el('img', { class: 'login-signet', src: '/assets/kabin-signet.svg', alt: '', width: '84', height: '84' }),
+        form,
+    ));
     password.focus();
 }
 
@@ -156,7 +159,7 @@ function renderHeader() {
 
     return el('header', { class: 'app-header' },
         el('div', { class: 'brand' },
-            'kabin',
+            el('img', { class: 'brand-logo', src: '/assets/kabin-logo.svg', alt: 'kabin', width: '85', height: '28' }),
             VERSION ? el('span', { class: 'brand-version' }, 'v' + VERSION) : null,
         ),
         tabs,

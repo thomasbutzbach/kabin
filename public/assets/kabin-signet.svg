@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 12 224 224" width="224" height="224" aria-label="kabin signet">
+<g id="signet">
+  <!-- Echte Freistellungen: weiss = sichtbar, schwarz = transparentes Loch,
+       grau = teiltransparent (Holzplanken). -->
+  <mask id="signet-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="260" height="260">
+    <rect x="0" y="0" width="260" height="260" fill="#fff"/>
+    <rect x="110" y="146" width="22" height="64" rx="1.5" fill="#000"/>
+    <rect x="142" y="147" width="28" height="28" rx="1.2" fill="#000"/>
+    <path d="M97 126 L136 92 L182 130" stroke="#000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <rect x="98" y="143" width="78" height="3" rx="1.5" fill="#d1d1d1"/>
+    <rect x="98" y="159" width="78" height="3" rx="1.5" fill="#d1d1d1"/>
+    <rect x="98" y="175" width="78" height="3" rx="1.5" fill="#d1d1d1"/>
+    <rect x="98" y="191" width="78" height="3" rx="1.5" fill="#d1d1d1"/>
+  </mask>
+
+  <g mask="url(#signet-cutouts)">
+    <rect x="34" y="212" width="176" height="8" rx="4" fill="#2f6f5c"/>
+    <rect x="58" y="134" width="14" height="78" rx="3" fill="#2f6f5c"/>
+    <path fill="#2f6f5c" d="
+      M65 28 L79 58 L72 58 L86 88 L76 88 L92 120 L81 120 L100 156 L85 156
+      L106 196 L78 196 L78 212 L52 212 L52 196 L24 196 L45 156 L30 156
+      L49 120 L38 120 L54 88 L44 88 L58 58 L51 58 Z"/>
+    <rect x="92" y="122" width="90" height="88" rx="3" fill="#2f6f5c"/>
+    <path d="M86 126 L136 82 L194 132" stroke="#2f6f5c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <rect x="168" y="92" width="12" height="24" rx="1.5" fill="#2f6f5c"/>
+  </g>
+
+  <circle cx="128" cy="180" r="2.4" fill="#2f6f5c"/>
+  <rect x="154.5" y="147" width="3" height="28" fill="#2f6f5c"/>
+  <rect x="142" y="159.5" width="28" height="3" fill="#2f6f5c"/>
+</g>
+</svg>
