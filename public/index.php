@@ -24,7 +24,12 @@ $version = \htmlspecialchars(\Kabin\Version::current(), ENT_QUOTES, 'UTF-8');
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2ede3">
     <title>kabin</title>
+    <link rel="icon" href="/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="manifest" href="/assets/manifest.webmanifest">
     <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>

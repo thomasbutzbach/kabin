@@ -78,11 +78,10 @@ html, body {
     flex-shrink: 0; z-index: 2;
 }
 .brand {
-    display: inline-flex; align-items: baseline; gap: 0.35rem;
-    font-family: var(--font-serif);
-    font-weight: 600; font-size: 1.4rem; letter-spacing: -0.01em;
-    color: var(--accent);
+    display: inline-flex; align-items: flex-end; gap: 0.4rem;
+    flex-shrink: 0;
 }
+.brand-logo { height: 28px; width: auto; display: block; }
 .brand-version {
     font-family: var(--font-sans); font-size: 0.68rem; font-weight: 500;
     letter-spacing: 0; color: var(--muted);
@@ -191,7 +190,8 @@ html, body {
 
 /* -------------------------------------------------------- Login */
 
-.login { display: flex; align-items: center; justify-content: center; flex: 1; }
+.login { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; flex: 1; }
+.login-signet { width: 84px; height: 84px; display: block; }
 .login-form {
     display: flex; flex-direction: column; gap: 0.5rem;
     width: min(90vw, 340px); padding: 2.25rem;
