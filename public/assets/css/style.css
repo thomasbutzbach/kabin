@@ -217,6 +217,13 @@ html, body {
 
 .sortable-ghost { opacity: 0.35; }
 .sortable-chosen { box-shadow: var(--shadow-lg); }
+/* Karte am Cursor: leicht gekippt. `rotate` ist eine eigene CSS-Eigenschaft –
+   SortableJS setzt beim Ziehen nur `transform` (Position) und überschreibt die
+   Rotation daher nicht. Auf .card gescoped, damit Lane-/Tab-Drags unberührt
+   bleiben. */
+/* transition: none ist wichtig – .card hat eine transform-Transition, sonst
+   wird jede vom Ziehen gesetzte Position weganimiert und der Klon hinkt nach. */
+.card.sortable-drag { rotate: 3deg; box-shadow: var(--shadow-lg); cursor: grabbing; transition: none; }
 
 /* -------------------------------------------------------- Login */
 
@@ -247,7 +254,7 @@ html, body {
 .archive-lane { margin: 0 0 1rem 0.5rem; }
 .archive-lane-title { margin: 0.5rem 0; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
 .archive-card { cursor: default; max-width: 480px; margin-bottom: 0.5rem; }
-.archive-card .btn { margin-top: 0.5rem; }
+.archive-card-actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 
 /* -------------------------------------------------------- Dialoge */
 
