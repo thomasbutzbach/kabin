@@ -20,6 +20,11 @@ const state = {
 
 const root = () => document.getElementById('app');
 
+// Nach einem Karten-Drag (forceFallback) feuert der Browser noch ein click auf
+// die Karte. Dieses Flag verschluckt genau diesen einen Klick, damit sich nach
+// dem Verschieben nicht der Bearbeiten-Dialog öffnet.
+let suppressCardClick = false;
+
 // ---------------------------------------------------------------- Fehler
 
 function handleError(err) {
@@ -229,7 +234,8 @@ function renderLane(lane) {
 }
 
 function renderCard(card) {
-    return el('article', { class: 'card', dataset: { cardId: card.id }, onclick: () => onEditCard(card) },
+    return el('article', { class: 'card', dataset: { cardId: card.id },
+        onclick: () => { if (suppressCardClick) { suppressCardClick = false; return; } onEditCard(card); } },
         el('div', { class: 'card-headline', html: card.headline_html }),
         card.body_html ? el('div', { class: 'card-body', html: card.body_html }) : null,
     );
@@ -248,7 +254,12 @@ function renderArchive() {
                 ...lane.cards.map((card) => el('article', { class: 'card archive-card' },
                     el('div', { class: 'card-headline', html: card.headline_html }),
                     card.body_html ? el('div', { class: 'card-body', html: card.body_html }) : null,
-                    el('button', { class: 'btn btn-small', onclick: () => onReactivate(card.id) }, 'Reaktivieren'),
+                    el('div', { class: 'archive-card-actions' },
+                        el('button', { class: 'btn btn-small', onclick: () => onReactivate(card.id) }, 'Reaktivieren'),
+                        // Endgültiges Löschen bewusst nur hier im Archiv – erst so
+                        // lässt sich eine Lane vollständig leeren (und danach löschen).
+                        el('button', { class: 'btn btn-small btn-danger', onclick: () => onDeleteArchivedCard(card.id) }, 'Löschen'),
+                    ),
                 )),
             )),
         )),
@@ -290,14 +301,29 @@ function attachSortables() {
         new Sortable(container, {
             group: 'cards',
             animation: 150,
-            onEnd: (evt) => guard(async () => {
-                await api.moveCard(
-                    Number(evt.item.dataset.cardId),
-                    Number(evt.to.dataset.laneId),
-                    evt.newIndex,
-                );
-                await refreshBoard();
-            }),
+            // forceFallback: statt des halbtransparenten Browser-Drag-Images
+            // zieht ein echter DOM-Klon (.sortable-drag) am Cursor – den können
+            // wir stylen (leichter Tilt, siehe CSS). fallbackTolerance
+            // sorgt dafür, dass ein simpler Klick weiterhin die Karte öffnet.
+            // fallbackOnBody: Klon an <body> hängen, sonst versetzt ihn das
+            // fixe Positionieren im Scroll-Container weit weg vom Cursor.
+            forceFallback: true,
+            fallbackTolerance: 3,
+            fallbackOnBody: true,
+            onStart: () => { suppressCardClick = false; },
+            onEnd: (evt) => {
+                // Den click, der gleich nach dem Drop feuert, unterdrücken.
+                suppressCardClick = true;
+                setTimeout(() => { suppressCardClick = false; }, 0);
+                guard(async () => {
+                    await api.moveCard(
+                        Number(evt.item.dataset.cardId),
+                        Number(evt.to.dataset.laneId),
+                        evt.newIndex,
+                    );
+                    await refreshBoard();
+                });
+            },
         });
     });
 }
@@ -480,6 +506,16 @@ function onEditCard(card) {
 function onReactivate(cardId) {
     guard(async () => {
         await api.unarchiveCard(cardId);
+        state.archive = (await api.archive()).boards;
+        render();
+    });
+}
+
+function onDeleteArchivedCard(cardId) {
+    guard(async () => {
+        const ok = await confirmDialog({ title: 'Karte endgültig löschen?', message: 'Die archivierte Karte wird unwiderruflich gelöscht.', confirmLabel: 'Löschen', danger: true });
+        if (!ok) return;
+        await api.deleteCard(cardId);
         state.archive = (await api.archive()).boards;
         render();
     });
