@@ -59,10 +59,23 @@ final class LaneController extends Controller
         Response::json(['lane' => ['id' => $id, 'position' => $position]]);
     }
 
-    /** DELETE /lanes/{id} – Lane samt Karten (Kaskade). */
+    /**
+     * DELETE /lanes/{id} – nur erlaubt, wenn die Lane leer ist.
+     * Bewusst inkl. archivierter Karten: der FK kaskadiert (ON DELETE CASCADE),
+     * ein Löschen würde also auch archivierte Karten still entfernen.
+     */
     public function delete(int $id): void
     {
         $this->findLane($id);
+
+        $cardCount = (int) $this->db->fetchOne(
+            'SELECT COUNT(*) AS n FROM card WHERE lane_id = :id',
+            ['id' => $id]
+        )['n'];
+        if ($cardCount > 0) {
+            throw ApiException::conflict('Lane ist nicht leer. Bitte zuerst alle Karten (auch archivierte) verschieben oder löschen.');
+        }
+
         $this->db->run('DELETE FROM lane WHERE id = :id', ['id' => $id]);
         Response::noContent();
     }
