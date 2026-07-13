@@ -223,6 +223,35 @@ export function colorDialog({ current = null }) {
     });
 }
 
+/**
+ * Board-Auswahl als Bottom-Sheet (für schmale Screens, wo die Pill-Leiste
+ * zu gedrängt ist). Resolved mit der gewählten Board-ID oder null bei Abbruch.
+ */
+export function boardPickerDialog({ boards, currentId }) {
+    return new Promise((resolve) => {
+        const item = (b) => el('button', {
+            type: 'button',
+            class: 'board-picker-item' + (b.id === currentId ? ' current' : ''),
+            onclick: () => { closeAndRemove(dialog); resolve(b.id); },
+        },
+            el('span', { class: 'tab-dot', style: b.color ? 'background:' + b.color : 'background:transparent' }),
+            el('span', { class: 'board-picker-name' }, b.name),
+            b.id === currentId ? el('span', { class: 'board-picker-check' }, '✓') : null,
+        );
+
+        const form = el('form', { method: 'dialog', class: 'dialog-form board-picker-form' },
+            el('h2', { class: 'dialog-title' }, 'Board wählen'),
+            el('div', { class: 'board-picker-list' }, ...boards.map(item)),
+        );
+
+        const dialog = el('dialog', { class: 'dialog board-picker', oncancel: () => { closeAndRemove(dialog); resolve(null); } }, form);
+        // Klick auf den Backdrop schließt ohne Auswahl.
+        dialog.addEventListener('click', (e) => { if (e.target === dialog) { closeAndRemove(dialog); resolve(null); } });
+        document.body.append(dialog);
+        dialog.showModal();
+    });
+}
+
 let bannerTimer = null;
 
 function showBanner(message, variant) {

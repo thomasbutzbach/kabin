@@ -4,7 +4,7 @@
 // kommt bereits sanitisiert vom Backend.
 
 import { api, setCsrfToken, ApiError } from './api.js';
-import { el, clear, promptDialog, confirmDialog, cardDialog, colorDialog, showError, showInfo } from './ui.js';
+import { el, clear, promptDialog, confirmDialog, cardDialog, colorDialog, boardPickerDialog, showError, showInfo } from './ui.js';
 
 const Sortable = window.Sortable;
 const LAST_BOARD_KEY = 'kabin.lastBoardId';
@@ -157,11 +157,20 @@ function renderHeader() {
         b.name)),
     );
 
+    const current = state.boards.find((b) => b.id === state.currentBoardId);
+    const switcher = el('button', { class: 'board-switch', onclick: openBoardPicker,
+        disabled: state.boards.length === 0 ? 'disabled' : null },
+        current && current.color ? el('span', { class: 'tab-dot', style: 'background:' + current.color }) : null,
+        el('span', { class: 'board-switch-name' }, current ? current.name : 'Board wählen'),
+        el('span', { class: 'board-switch-caret', 'aria-hidden': 'true' }, '▾'),
+    );
+
     return el('header', { class: 'app-header' },
         el('div', { class: 'brand' },
             el('img', { class: 'brand-logo', src: '/assets/kabin-logo.svg', alt: 'kabin', width: '85', height: '28' }),
             VERSION ? el('span', { class: 'brand-version' }, 'v' + VERSION) : null,
         ),
+        switcher,
         tabs,
         el('div', { class: 'header-actions' },
             el('button', { class: 'btn btn-small', onclick: onCreateBoard }, '+ Board'),
@@ -294,6 +303,16 @@ function attachSortables() {
 }
 
 // ---------------------------------------------------------------- Aktionen
+
+function openBoardPicker() {
+    guard(async () => {
+        const id = await boardPickerDialog({ boards: state.boards, currentId: state.currentBoardId });
+        if (id === null) return;
+        state.view = 'board';
+        if (id !== state.currentBoardId || !state.board) await loadBoard(id);
+        render();
+    });
+}
 
 function onCreateBoard() {
     guard(async () => {
