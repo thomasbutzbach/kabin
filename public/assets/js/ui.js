@@ -158,9 +158,10 @@ export function cardDialog({ headline = '', body = '', isNew = false }) {
             resolve({ action, headline: h, body: bodyInput.value });
         };
 
+        // Bewusst kein „Löschen" hier – an dieser Stelle zu gefährlich.
+        // Archivieren ist reversibel und ausreichend.
         const secondaryActions = isNew ? [] : [
             el('button', { type: 'button', class: 'btn', onclick: () => finish('archive') }, 'Archivieren'),
-            el('button', { type: 'button', class: 'btn btn-danger', onclick: () => finish('delete') }, 'Löschen'),
         ];
 
         const form = el('form', { method: 'dialog', class: 'dialog-form dialog-card',
@@ -224,6 +225,26 @@ export function colorDialog({ current = null }) {
         );
 
         const dialog = el('dialog', { class: 'dialog', oncancel: () => { closeAndRemove(dialog); resolve(null); } }, form);
+        document.body.append(dialog);
+        dialog.showModal();
+    });
+}
+
+/**
+ * Reiner Hinweis-/Fehler-Dialog mit einem einzigen Button (kein Abbrechen).
+ * Resolved, sobald der Dialog geschlossen wird.
+ */
+export function alertDialog({ title, message = '', buttonLabel = 'OK' }) {
+    return new Promise((resolve) => {
+        const form = el('form', { method: 'dialog', class: 'dialog-form' },
+            el('h2', { class: 'dialog-title' }, title),
+            message ? el('p', { class: 'dialog-message' }, message) : null,
+            el('div', { class: 'dialog-actions' },
+                el('button', { type: 'button', class: 'btn btn-primary',
+                    onclick: () => { closeAndRemove(dialog); resolve(); } }, buttonLabel),
+            ),
+        );
+        const dialog = el('dialog', { class: 'dialog', oncancel: () => { closeAndRemove(dialog); resolve(); } }, form);
         document.body.append(dialog);
         dialog.showModal();
     });

@@ -4,7 +4,7 @@
 // kommt bereits sanitisiert vom Backend.
 
 import { api, setCsrfToken, ApiError } from './api.js';
-import { el, clear, promptDialog, confirmDialog, cardDialog, colorDialog, boardPickerDialog, showError, showInfo } from './ui.js';
+import { el, clear, promptDialog, confirmDialog, alertDialog, cardDialog, colorDialog, boardPickerDialog, showError, showInfo } from './ui.js';
 
 const Sortable = window.Sortable;
 const LAST_BOARD_KEY = 'kabin.lastBoardId';
@@ -426,9 +426,30 @@ function onRenameLane(lane) {
 
 function onDeleteLane(lane) {
     guard(async () => {
-        const ok = await confirmDialog({ title: 'Lane löschen?', message: `„${lane.title}" samt allen Karten wird gelöscht.`, confirmLabel: 'Löschen', danger: true });
+        // Nur leere Lanes lassen sich löschen. Sichtbare (aktive) Karten sofort
+        // per Modal abfangen; archivierte Karten kennt das Frontend nicht –
+        // die deckt der Backend-Guard (409) ab.
+        if (lane.cards.length > 0) {
+            const n = lane.cards.length;
+            await alertDialog({
+                title: 'Lane nicht leer',
+                message: `„${lane.title}" enthält noch ${n} Karte${n === 1 ? '' : 'n'}. Verschiebe oder archiviere sie zuerst.`,
+            });
+            return;
+        }
+
+        const ok = await confirmDialog({ title: 'Lane löschen?', message: `„${lane.title}" wird gelöscht.`, confirmLabel: 'Löschen', danger: true });
         if (!ok) return;
-        await api.deleteLane(lane.id);
+
+        try {
+            await api.deleteLane(lane.id);
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 409) {
+                await alertDialog({ title: 'Lane nicht leer', message: err.message });
+                return;
+            }
+            throw err;
+        }
         await refreshBoard();
     });
 }
@@ -451,10 +472,6 @@ function onEditCard(card) {
             await api.updateCard(card.id, { headline: res.headline, body: res.body });
         } else if (res.action === 'archive') {
             await api.archiveCard(card.id);
-        } else if (res.action === 'delete') {
-            const ok = await confirmDialog({ title: 'Karte löschen?', message: 'Die Karte wird endgültig gelöscht.', confirmLabel: 'Löschen', danger: true });
-            if (!ok) return;
-            await api.deleteCard(card.id);
         }
         await refreshBoard();
     });

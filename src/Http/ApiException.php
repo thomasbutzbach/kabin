@@ -39,4 +39,9 @@ final class ApiException extends \RuntimeException
     {
         return new self(404, $message);
     }
+
+    public static function conflict(string $message = 'Konflikt mit dem aktuellen Zustand.'): self
+    {
+        return new self(409, $message);
+    }
 }
