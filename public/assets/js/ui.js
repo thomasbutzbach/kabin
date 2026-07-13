@@ -115,19 +115,24 @@ function applyLink(textarea) {
     textarea.focus();
 }
 
+// `block: true` markiert zeilenbezogene Werkzeuge (Prefix am Zeilenanfang).
+// Sie ergeben nur in mehrzeiligen Feldern Sinn – die Überschrift bekommt
+// deshalb nur die Inline-Werkzeuge (siehe markdownToolbar).
 const MD_TOOLS = [
     { label: 'B', title: 'Fett', style: 'font-weight:700', run: (t) => applyInline(t, '**', 'fett') },
     { label: 'I', title: 'Kursiv', style: 'font-style:italic', run: (t) => applyInline(t, '*', 'kursiv') },
-    { label: 'H', title: 'Überschrift', run: (t) => applyLinePrefix(t, '## ') },
-    { label: '“ ”', title: 'Zitat', run: (t) => applyLinePrefix(t, '> ') },
-    { label: '• Liste', title: 'Liste', run: (t) => applyLinePrefix(t, '- ') },
+    { label: 'S', title: 'Durchgestrichen', style: 'text-decoration:line-through', run: (t) => applyInline(t, '~~', 'durchgestrichen') },
+    { label: 'H', title: 'Überschrift', block: true, run: (t) => applyLinePrefix(t, '## ') },
+    { label: '“ ”', title: 'Zitat', block: true, run: (t) => applyLinePrefix(t, '> ') },
+    { label: '• Liste', title: 'Liste', block: true, run: (t) => applyLinePrefix(t, '- ') },
     { label: '</>', title: 'Code', run: (t) => applyInline(t, '`', 'code') },
     { label: '🔗', title: 'Link', run: (t) => applyLink(t) },
 ];
 
-function markdownToolbar(textarea) {
+function markdownToolbar(textarea, { inlineOnly = false } = {}) {
+    const tools = inlineOnly ? MD_TOOLS.filter((tool) => !tool.block) : MD_TOOLS;
     return el('div', { class: 'md-toolbar' },
-        ...MD_TOOLS.map((tool) => el('button', {
+        ...tools.map((tool) => el('button', {
             type: 'button', class: 'md-btn', title: tool.title, style: tool.style || null,
             // mousedown statt click: Fokus/Selektion im Textarea bleibt erhalten.
             onmousedown: (e) => { e.preventDefault(); tool.run(textarea); },
@@ -162,6 +167,7 @@ export function cardDialog({ headline = '', body = '', isNew = false }) {
             onsubmit: (e) => { e.preventDefault(); finish('save'); } },
             el('h2', { class: 'dialog-title' }, isNew ? 'Neue Karte' : 'Karte bearbeiten'),
             el('label', { class: 'dialog-label' }, 'Überschrift'),
+            markdownToolbar(headlineInput, { inlineOnly: true }),
             headlineInput,
             el('label', { class: 'dialog-label' }, 'Beschreibung'),
             markdownToolbar(bodyInput),
